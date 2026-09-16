@@ -1,4 +1,81 @@
-<html lang="es-419-MX">
+`deploy/server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name sabiduria-iah.iogeminis.com;
+
+    # Certificados Let's Encrypt (placeholder — ajusta a tu dominio real)
+    ssl_certificate     /etc/letsencrypt/live/sabiduria-iah.iogeminis.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/sabiduria-iah.iogeminis.com/privkey.pem;
+    ssl_trusted_certificate /etc/letsencrypt/live/sabiduria-iah.iogeminis.com/chain.pem;
+
+    # Protocolos: SOLO TLS 1.2 y 1.3
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+
+    # Sesiones SSL
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_tickets off;
+    ssl_buffer_size 8k;
+
+    # OCSP stapling
+    ssl_stapling on;
+    ssl_stapling_verify on;
+
+    # Cabeceras de seguridad
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Content-Security-Policy "object-src 'none'; base-uri 'self'; frame-ancestors 'self';" always;
+
+    # Proxy al backend Kotlin/Firebase (upstream least_conn, keepalive)
+    location / {
+        proxy_pass http://sabiduria_iah_backend;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        ...
+    }
+}
+
+├── README.md                              ← guía de despliegue completa
+├── nginx/
+│   ├── sabiduria-iah-http.conf            ← redirección 80 → 443
+│   └── sabiduria-iah-https.conf           ← vhost TLS + upstream
+└── apache/
+    ├── sabiduria-iah-http.conf            ← redirección 80 → 443
+    └── sabiduria-iah-https.conf           ← vhost TLS + proxy
+<VirtualHost *:443>
+    ServerName sabiduria-iah.iogeminis.com
+
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+    SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+    SSLCipherSuite TLSv1.3 TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
+    SSLHonorCipherOrder off
+    SSLCompression off
+    SSLSessionTickets off
+
+    # OCSP stapling
+    SSLUseStapling on
+
+    Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Content-Security-Policy "object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+
+    ProxyPass        / http://127.0.0.1:8080/
+    ProxyPassReverse / http://127.0.0.1:8080/
+</VirtualHost>
+Sabiduria-IAH-GH-12345678910/
+├── README.md
+├── LICENSE                  (Apache 2.0)
+├── SECURITY.md
+├── NOTICE
+├── .well-known/security.txt
+├── deploy/
+│   ├── README.md            ← nueva
+│   ├── nginx/               ← 2 configs nuevas
+│   └── apache/              ← 2 configs nuevas
+└── .devcontainer/devcontainer.json
+
+`<html lang="es-419-MX">
  <head><meta name="google-site-verification" content="5a8e04c31eade52e6607071f3e5bbdcdb61c3619bbef38e677b198444ea5d7cb" />
 <meta name="og-profile-acct" content="workspace.iah@gmail.com">
   <meta charset="UTF-8">
